@@ -94,8 +94,7 @@ class Post(models.Model):
         verbose_name_plural = "Публикации"
 
     def get_absolute_url(self):
-        return reverse("users:profile",
-                       kwargs={"username": self.author.username})
+        return reverse("blog:index")
 
     def __str__(self):
         return self.title

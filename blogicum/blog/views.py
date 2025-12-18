@@ -9,14 +9,13 @@ from django.views.generic import (
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse_lazy
 from django.utils import timezone
-from .forms import PostForm, CommentForm
+from .forms import PostForm, CommentForm, UserEditForm
 from .models import Post, Category, Comment
 from django.db.models import Count
 from django.http import Http404
 
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
-from .forms import UserEditForm
 from django.contrib.auth.models import User
 from django.contrib.auth import logout
 from django.shortcuts import redirect
@@ -65,7 +64,6 @@ class ProfileDetailView(DetailView):
         user = self.object
 
         # Получаем посты пользователя
-        # ИСПРАВЬТЕ ЭТУ СТРОКУ: user.posts -> проверьте правильное имя связи!
         posts = user.posts.select_related("author", "category", "location") \
                           .annotate(comment_count=Count("comments")) \
                           .order_by("-pub_date")
@@ -89,18 +87,16 @@ class ProfileDetailView(DetailView):
 
 # Редактирование профиля
 class ProfileUpdateView(LoginRequiredMixin, UpdateView):
-    template_name = "blog/user.html"  # ваш шаблон для редактирования
     model = User
+    template_name = 'blog/user.html'
     form_class = UserEditForm
 
-    def get_object(self, queryset=None):
+    def get_object(self):
         return self.request.user
 
     def get_success_url(self):
-        return reverse_lazy(
-            "profile",  # изменили с users:profile на profile
-            kwargs={"username": self.request.user.username}
-        )
+        return reverse_lazy('blog:profile',
+                            kwargs={'username': self.request.user.username})
 
 
 class CategoryPostsView(ListView):
@@ -153,11 +149,15 @@ class PostCreateView(LoginRequiredMixin, CreateView):
     model = Post
     form_class = PostForm
     template_name = "blog/create.html"
-    success_url = reverse_lazy('blog:index')  # самый простой вариант
+    success_url = reverse_lazy('blog:index')
 
     def form_valid(self, form):
         form.instance.author = self.request.user
         return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('blog:profile',
+                            kwargs={'username': self.request.user.username})
 
 
 class PostEditView(LoginRequiredMixin, UpdateView):
